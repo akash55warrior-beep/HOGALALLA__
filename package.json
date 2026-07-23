@@ -1,94 +1,79 @@
-// Supabase Edge Function — Printify Order Forwarding
-// Deploy with: supabase functions deploy printify-order
-//
-// This function receives order data from your frontend, verifies payment (when Razorpay is ready),
-// and forwards the order to Printify's API. The Printify API key stays server-side only.
-//
-// Required env vars (set in Supabase Dashboard > Project Settings > Functions):
-//   PRINTIFY_API_KEY — from Printify Account Settings > API
-//   PRINTIFY_SHOP_ID — from Printify Dashboard > Manage My Shops
-//
-// Razorpay verification (uncomment when ready):
-// import Razorpay from 'razorpay' // or use fetch to verify signature
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Chrome, Smartphone, ArrowLeft } from 'lucide-react'
+import { useAuth } from '../contexts/AuthContext'
+import ScrollReveal from '../components/ScrollReveal'
+import Toast from '../components/Toast'
 
-import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
+export default function Login() {
+  const { user, signInWithGoogle } = useAuth()
+  const navigate = useNavigate()
+  const [toast, setToast] = useState(null)
+  const [phone, setPhone] = useState('')
 
-serve(async (req) => {
-  if (req.method !== 'POST') {
-    return new Response(JSON.stringify({ error: 'Method not allowed' }), { status: 405 })
+  if (user) {
+    navigate('/account')
+    return null
   }
 
-  try {
-    const { items, shipping_address, payment_id } = await req.json()
-
-    // ═══════════════════════════════════════════════════════════════
-    // STEP 1: Verify Razorpay payment (uncomment when integrated)
-    // ═══════════════════════════════════════════════════════════════
-    // const razorpay = new Razorpay({
-    //   key_id: Deno.env.get('RAZORPAY_KEY_ID'),
-    //   key_secret: Deno.env.get('RAZORPAY_KEY_SECRET'),
-    // })
-    // const payment = await razorpay.payments.fetch(payment_id)
-    // if (payment.status !== 'captured') throw new Error('Payment not captured')
-
-    // ═══════════════════════════════════════════════════════════════
-    // STEP 2: Map products to Printify blueprint/variant IDs
-    // You need to store blueprint_id and print_provider_id in your
-    // products table, or maintain a mapping here.
-    // ═══════════════════════════════════════════════════════════════
-    // const line_items = items.map(item => ({
-    //   product_id: item.printify_product_id,   // from your DB
-    //   variant_id: item.printify_variant_id,   // size/color variant
-    //   quantity: item.quantity,
-    // }))
-
-    // ═══════════════════════════════════════════════════════════════
-    // STEP 3: Create Printify order
-    // POST https://api.printify.com/v1/shops/{shop_id}/orders.json
-    // ═══════════════════════════════════════════════════════════════
-    // const printifyRes = await fetch(`https://api.printify.com/v1/shops/${Deno.env.get('PRINTIFY_SHOP_ID')}/orders.json`, {
-    //   method: 'POST',
-    //   headers: {
-    //     'Authorization': `Bearer ${Deno.env.get('PRINTIFY_API_KEY')}`,
-    //     'Content-Type': 'application/json',
-    //   },
-    //   body: JSON.stringify({
-    //     external_id: `hogalalla-${Date.now()}`,
-    //     label: `HOGALALLA Order`,
-    //     line_items,
-    //     shipping_method: 1, // standard
-    //     send_shipping_notification: true,
-    //     address_to: {
-    //       first_name: shipping_address.fullName.split(' ')[0],
-    //       last_name: shipping_address.fullName.split(' ').slice(1).join(' ') || '-',
-    //       email: shipping_address.email || 'orders@hogalalla.com',
-    //       phone: shipping_address.phone,
-    //       country: 'IN',
-    //       region: shipping_address.state,
-    //       address1: shipping_address.line1,
-    //       address2: shipping_address.line2 || '',
-    //       city: shipping_address.city,
-    //       zip: shipping_address.pincode,
-    //     },
-    //   }),
-    // })
-    // const printifyData = await printifyRes.json()
-
-    // ═══════════════════════════════════════════════════════════════
-    // STEP 4: Save order to your database
-    // ═══════════════════════════════════════════════════════════════
-    // const supabase = createClient(Deno.env.get('SUPABASE_URL'), Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'))
-    // await supabase.from('orders').insert({ ... })
-
-    return new Response(
-      JSON.stringify({
-        success: true,
-        message: 'Printify integration stub — order received but not forwarded. Add your Printify API key and uncomment the code above.',
-        received: { items, shipping_address, payment_id },
-      }),
-      { headers: { 'Content-Type': 'application/json' } }
-    )
-  } catch (err) {
-    return new Response(JSON.stringify({ error: err.message }), { status: 500 })
+  const handlePhoneSubmit = (e) => {
+    e.preventDefault()
+    setToast({ message: 'Phone OTP login — Coming Soon', type: 'success' })
   }
-})
+
+  return (
+    <div className="pt-24 pb-20 px-6 min-h-screen flex items-center justify-center">
+      {toast && <Toast {...toast} onClose={() => setToast(null)} />}
+      <ScrollReveal className="w-full max-w-md">
+        <Link to="/" className="flex items-center gap-1 text-muted hover:text-off-white text-sm mb-8 transition-colors">
+          <ArrowLeft size={16} /> Back to Home
+        </Link>
+
+        <div className="bg-layer-1 rounded-2xl p-8 glow-border">
+          <h1 className="text-2xl font-bold text-off-white mb-2">Welcome Back</h1>
+          <p className="text-sm text-muted mb-8">Sign in to access your orders and saved addresses.</p>
+
+          <button
+            onClick={signInWithGoogle}
+            className="w-full flex items-center justify-center gap-3 px-6 py-3 bg-layer-2 border border-white/10 text-off-white text-sm font-medium rounded-lg hover:border-white/25 transition-all mb-4"
+          >
+            <Chrome size={18} /> Continue with Google
+          </button>
+
+          <div className="relative my-6">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-white/10" />
+            </div>
+            <div className="relative flex justify-center">
+              <span className="bg-layer-1 px-3 text-xs text-muted">or</span>
+            </div>
+          </div>
+
+          <form onSubmit={handlePhoneSubmit} className="space-y-4">
+            <div>
+              <label className="text-xs font-medium text-off-white tracking-wide uppercase mb-1.5 block">
+                Phone Number
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="tel"
+                  placeholder="+91 99999 99999"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="flex-1 bg-layer-2 border border-white/10 rounded-lg px-4 py-2.5 text-sm text-off-white placeholder:text-muted focus:outline-none focus:border-white/25"
+                />
+                <button
+                  type="submit"
+                  className="px-4 py-2.5 bg-off-white text-near-black text-xs font-semibold rounded-lg hover:bg-white transition-colors flex items-center gap-1"
+                >
+                  <Smartphone size={14} /> Send OTP
+                </button>
+              </div>
+              <p className="text-[10px] text-muted mt-1.5">Phone login is coming soon. Use Google for now.</p>
+            </div>
+          </form>
+        </div>
+      </ScrollReveal>
+    </div>
+  )
+}

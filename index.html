@@ -1,0 +1,172 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowRight, Sparkles } from 'lucide-react'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { supabase } from '../lib/supabase'
+import Product3D from '../three/Product3D'
+import ProductCard from '../components/ProductCard'
+import ScrollReveal from '../components/ScrollReveal'
+
+gsap.registerPlugin(ScrollTrigger)
+
+function HeroLogo() {
+  const svgRef = useRef(null)
+
+  useEffect(() => {
+    const paths = svgRef.current?.querySelectorAll('path')
+    if (!paths) return
+
+    paths.forEach((path, i) => {
+      const length = path.getTotalLength()
+      path.style.strokeDasharray = length
+      path.style.strokeDashoffset = length
+      gsap.to(path, {
+        strokeDashoffset: 0,
+        duration: 1.5,
+        delay: 0.3 + i * 0.15,
+        ease: 'power2.inOut',
+      })
+      gsap.to(path, {
+        fillOpacity: 1,
+        duration: 0.8,
+        delay: 1.5 + i * 0.15,
+        ease: 'power2.out',
+      })
+    })
+  }, [])
+
+  return (
+    <svg
+      ref={svgRef}
+      viewBox="0 0 400 80"
+      className="w-full max-w-2xl mx-auto"
+      fill="none"
+      stroke="#F5F5F4"
+      strokeWidth="1.5"
+    >
+      <path d="M10 65 L10 15 L35 15 L35 35 L55 35 L55 15 L80 15 L80 65 L55 65 L55 45 L35 45 L35 65 Z" fillOpacity="0" />
+      <path d="M95 65 L95 15 L145 15 L145 25 L120 25 L120 35 L140 35 L140 45 L120 45 L120 55 L145 55 L145 65 Z" fillOpacity="0" />
+      <path d="M160 65 L160 15 L210 15 L210 25 L185 25 L185 35 L205 35 L205 45 L185 45 L185 55 L210 55 L210 65 Z" fillOpacity="0" />
+      <path d="M225 65 L225 15 L250 15 L275 50 L275 15 L295 15 L295 65 L270 65 L245 30 L245 65 Z" fillOpacity="0" />
+      <path d="M310 65 L310 15 L360 15 L360 25 L335 25 L335 35 L355 35 L355 45 L335 45 L335 55 L360 55 L360 65 Z" fillOpacity="0" />
+      <path d="M375 65 L375 15 L400 15 L400 25 L395 25 L395 65 Z" fillOpacity="0" />
+    </svg>
+  )
+}
+
+const categories = [
+  { name: 'Anime', slug: 'anime', type: 'tee' },
+  { name: 'Tees', slug: 'tees', type: 'tee' },
+  { name: 'Hoodies', slug: 'hoodies', type: 'hoodie' },
+  { name: 'Sweatshirts', slug: 'sweatshirts', type: 'sweatshirt' },
+  { name: 'Accessories', slug: 'accessories', type: 'cap' },
+]
+
+export default function Home() {
+  const [featured, setFeatured] = useState([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    async function load() {
+      const { data } = await supabase
+        .from('products')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(4)
+      setFeatured(data || [])
+      setLoading(false)
+    }
+    load()
+  }, [])
+
+  return (
+    <div className="relative">
+      {/* Hero */}
+      <section className="min-h-screen flex flex-col items-center justify-center px-6 pt-16 relative">
+        <div className="text-center max-w-3xl mx-auto">
+          <HeroLogo />
+          <p className="mt-6 text-muted text-sm md:text-base tracking-wide max-w-lg mx-auto leading-relaxed">
+            Premium print-on-demand streetwear. Original designs, zero inventory, maximum impact.
+          </p>
+          <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
+            <Link
+              to="/shop"
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-off-white text-near-black text-sm font-semibold rounded-lg hover:bg-white transition-colors"
+            >
+              Shop Now <ArrowRight size={16} />
+            </Link>
+            <Link
+              to="/about"
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 border border-white/15 text-off-white text-sm font-medium rounded-lg hover:border-white/30 transition-colors"
+            >
+              Our Story
+            </Link>
+          </div>
+        </div>
+        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce">
+          <div className="w-5 h-8 border border-white/20 rounded-full flex justify-center pt-1">
+            <div className="w-1 h-2 bg-white/40 rounded-full" />
+          </div>
+        </div>
+      </section>
+
+      {/* Categories */}
+      <section className="py-20 px-6">
+        <ScrollReveal>
+          <h2 className="text-2xl md:text-3xl font-bold text-off-white text-center mb-12 tracking-tight">
+            Browse by Category
+          </h2>
+        </ScrollReveal>
+        <div className="max-w-6xl mx-auto grid grid-cols-2 md:grid-cols-5 gap-4">
+          {categories.map((cat, i) => (
+            <ScrollReveal key={cat.slug} delay={i * 0.1}>
+              <Link to={`/shop?category=${cat.slug}`} className="block group">
+                <div className="bg-layer-1 rounded-xl p-4 glow-border flex flex-col items-center gap-3 transition-all duration-300 hover:border-white/20">
+                  <div className="w-full aspect-square flex items-center justify-center">
+                    <Product3D type={cat.type} width={140} height={160} />
+                  </div>
+                  <span className="text-xs font-medium tracking-widest uppercase text-muted group-hover:text-off-white transition-colors">
+                    {cat.name}
+                  </span>
+                </div>
+              </Link>
+            </ScrollReveal>
+          ))}
+        </div>
+      </section>
+
+      {/* Featured */}
+      <section className="py-20 px-6">
+        <ScrollReveal>
+          <div className="flex items-center justify-between max-w-6xl mx-auto mb-10">
+            <h2 className="text-2xl md:text-3xl font-bold text-off-white tracking-tight">
+              Featured Drops
+            </h2>
+            <Link to="/shop" className="text-sm text-muted hover:text-off-white transition-colors flex items-center gap-1">
+              View All <ArrowRight size={14} />
+            </Link>
+          </div>
+        </ScrollReveal>
+        <div className="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {loading ? (
+            Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="bg-layer-1 rounded-xl h-80 animate-pulse" />
+            ))
+          ) : featured.length > 0 ? (
+            featured.map((product, i) => (
+              <ScrollReveal key={product.id} delay={i * 0.1}>
+                <ProductCard product={product} />
+              </ScrollReveal>
+            ))
+          ) : (
+            <div className="col-span-full text-center py-12 text-muted">
+              <Sparkles size={32} className="mx-auto mb-3 opacity-50" />
+              <p>No products yet. Add some in the admin panel!</p>
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  )
+}
